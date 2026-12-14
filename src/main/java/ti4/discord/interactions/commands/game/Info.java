@@ -138,6 +138,7 @@ class Info extends GameStateSubcommand {
                 .append("Action Card Deck: `")
                 .append(game.getAcDeckID())
                 .append("` ")
+                .append(!game.isFowMode() && game.getDeckRecipe(Constants.AC_DECK) != null ? "(customised) " : "")
                 .append(game.getActionCardDeckSize())
                 .append('/')
                 .append(game.getActionCardFullDeckSize())

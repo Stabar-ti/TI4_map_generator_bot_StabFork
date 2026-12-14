@@ -25,6 +25,7 @@ import ti4.model.Mapper;
 import ti4.service.button.ReactionService;
 import ti4.service.emoji.FactionEmojis;
 import ti4.service.fow.GMService;
+import ti4.service.game.DeckRecipeResolver;
 import ti4.service.unit.CheckUnitContainmentService;
 
 @UtilityClass
@@ -227,8 +228,8 @@ public class SabotageService {
     }
 
     private static boolean allSabotagesAreDiscarded(Game game, Player player) {
-        return Mapper.getDeck(game.getAcDeckID()).getCardIDs().stream()
-                .filter(ALL_SABOTAGE_CARD_ALIASES::contains)
+        return game.getActionCardDeckModel().getCardIDs().stream()
+                .filter(id -> ALL_SABOTAGE_CARD_ALIASES.contains(DeckRecipeResolver.baseId(id)))
                 .allMatch(alias -> isActionCardNotPlayable(game, player, alias)
                         && game.getDiscardACStatus().get(alias) != ActionCardHelper.ACStatus.garbozia);
     }

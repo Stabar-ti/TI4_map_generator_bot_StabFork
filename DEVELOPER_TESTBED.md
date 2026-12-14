@@ -90,6 +90,7 @@ To test a component, get it into play with the preset (or mid-script with `do: h
 | Card decks (homebrew sets) | game `decks`: slot (`ac`, `so`, `relic`, `explore`, `agenda`) to deck id | `"decks": { "ac": "action_cards_30k", "explore": "explores_30k" }` |
 | Next explore card | script `do: stackExplore` (value: explore id) puts the card on top of its deck | `{ "do": "stackExplore", "value": "tourismbureau30k" }` |
 | Next agendas | script `do: stackAgenda` (value: agenda id) puts the agenda on top of the agenda deck; stack in reverse to set the order | `{ "do": "stackAgenda", "value": "mutiny" }` |
+| Action card deck recipe | script `do: deckRecipe` (key and value, see the `do` reference); read it back with `game.acRecipe` and `game.acDeck` | `{ "do": "deckRecipe", "key": "copies", "value": "assassin=3" }` |
 | Neutral units | game `neutralUnits`: tile position to units, as in `/add_units` | `"neutralUnits": { "201": "pds quann, gf quann" }` |
 | Breakthrough | seat `breakthrough`: `unlocked` or `exhausted` | `"breakthrough": "unlocked"` |
 | Fog memory | seat `fogMemory` (fog games): positions the seat remembers, with the tile that is there and the current round as label, as if seen before | `"fogMemory": ["203", "a205"]` |
@@ -312,7 +313,7 @@ and ids fail with every error listed at once; problems that only show while appl
 | `note` | `{ "note": "round 2 starts" }` |
 | `press` | `{ "as": "sol", "press": "strategicAction_3", "in": "main" }` |
 | `pressId` | `{ "as": "nekro", "pressId": "sc_follow_3" }` |
-| `do` | `startPhase` (value), `setActivePlayer` (as), `setStored` (key, value), `removeStored` (key), `runCron` (value), `hand` (as: seat or `all`; hand: seat fields; when it gives cards the seat's cards info is re-sent so the new hand buttons appear), `actAs` (as or `you`), `sendAnonComms` (as: sender, value: receiver seat; relays a fixed test message through anonymous comms from the sender's inbox), `stackExplore` (value: explore id; moves it from the deck or discard to the top of the explore deck), `stackAgenda` (value: agenda id; moves it from the deck or discard to the top of the agenda deck), `removeToken` (key: tile position or planet, value: token or attachment as in the preset `tokens` field; fails if it is not there), `setGameOption` (key and value as in the preset `gameOptions` field), `placeTile` (key: position, value: tile id; places or replaces the tile, maps A-G only in fog games), `setLore` (value: lore entries joined with `\|`, or `none` to clear; replaces the game's lore like the preset `lore` field), `fogView` (as: seat; key `overview` `hexes`/`boxes`, `islands` `1`-`4`/`unlimited`, `labels` `names`/`codes` or `ghostHexes` `true`/`false`; sets that `/user fog_view` setting, including the island dropdown a script cannot pick) |
+| `do` | `startPhase` (value), `setActivePlayer` (as), `setStored` (key, value), `removeStored` (key), `runCron` (value), `hand` (as: seat or `all`; hand: seat fields; when it gives cards the seat's cards info is re-sent so the new hand buttons appear), `actAs` (as or `you`), `sendAnonComms` (as: sender, value: receiver seat; relays a fixed test message through anonymous comms from the sender's inbox), `stackExplore` (value: explore id; moves it from the deck or discard to the top of the explore deck), `stackAgenda` (value: agenda id; moves it from the deck or discard to the top of the agenda deck), `removeToken` (key: tile position or planet, value: token or attachment as in the preset `tokens` field; fails if it is not there), `setGameOption` (key and value as in the preset `gameOptions` field), `placeTile` (key: position, value: tile id; places or replaces the tile, maps A-G only in fog games), `setLore` (value: lore entries joined with `\|`, or `none` to clear; replaces the game's lore like the preset `lore` field), `fogView` (as: seat; key `overview` `hexes`/`boxes`, `islands` `1`-`4`/`unlimited`, `labels` `names`/`codes` or `ghostHexes` `true`/`false`; sets that `/user fog_view` setting, including the island dropdown a script cannot pick), `deckRecipe` (key: `addCard`, `removeCard` (value: action card id), `copies` (value `card=count`, 1-3), `addDeck`, `removeDeck`, `switchDeck` (value: action card deck alias), `clear`, `reset`, `reimport` (no value; export the action card deck config and import it again), `panel` (no value; posts the `/special2 deck_edit` panel in the main channel, so its buttons can be pressed), `savePreset`, `loadPreset`, `deletePreset` (value: your preset slot 1-10, needs the database); edits the action card deck recipe like the `/special2 deck_*` commands, without their fog GM check, and posts the result in the main channel) |
 | `wait` | `{ "wait": 5 }` (seconds) |
 | `expect` | one of the checks below |
 
@@ -321,7 +322,7 @@ Every step may also have a `label` for the report.
 | Check | Example | Passes when |
 | --- | --- | --- |
 | State | `{ "state": "hacan.tg", "equals": "3" }` | equals (as text, case ignored), or contains every `contains` and no `notContains`; `matches` (regex) must also find a match |
-| Messages | `{ "in": "hacan:cards-info", "contains": "Reminder", "count": 1 }` | among messages since the last `press` or `do`; also `notContains`, `noFactionLeak`, `matches` (regex), `attachment` (file name contains), `buttons`, `noButtons`, `since` |
+| Messages | `{ "in": "hacan:cards-info", "contains": "Reminder", "count": 1 }` | among messages since the last `press` or `do` (text includes embeds and Components V2 text displays); also `notContains`, `noFactionLeak`, `matches` (regex), `attachment` (file name contains), `buttons`, `noButtons`, `since` |
 | Reply | `{ "ephemeral": "these buttons are for someone else" }` | a reply to the previous press contains it |
 | Modal | `{ "modal": "tradeModal_" }` | the previous press opened a modal whose id starts with it |
 
@@ -340,7 +341,10 @@ Every step may also have a `label` for the report.
   `game.` + `activeSystem`, `phase`, `round`, `activePlayer`, `speaker`, `megagameSpeakers` (`A=sol,B=xxcha`),
   `playedScs`, `acDiscard`, `agendaDiscard`,
   `laws`, `revealedPos`, `purgedPns`, `exploreDiscard`, `exploreDeck`, `relicDeck`, `soDeck` (secret objectives
-  still in the deck), `soDeckSize`,
+  still in the deck), `soDeckSize`, `acDeck` (action cards in the draw pile), `acDeckFullSize`, `acRecipe` (the
+  action card deck recipe as `addDecks:…;addCards:…;removeCards:…;copies:id=n;allCopies:n`, or `none`),
+  `recipesOfficial` (`true` when deck recipes still count as official), `recipeAdditions` (`true` when a recipe adds
+  cards or copies),
   `decks` (`ac:<id>,so:<id>,relic:<id>,explore:<id>,agenda:<id>`), `borderAnomalies` (`<tile>:<direction>:<type>`),
   `customAdjacencies` (`<primary>><listed>`), `customHyperlanes` (`<position>:<matrix>`, one-way lanes as `2`),
   `hyperlaneBridges` (bridged systems as `<position>:<matrix>`, same format), `hyperlanePortals` (portal hyperlanes as

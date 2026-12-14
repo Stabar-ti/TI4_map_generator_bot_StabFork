@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.experimental.UtilityClass;
 import ti4.draft.DraftBag;
 import ti4.draft.DraftItem;
@@ -11,7 +12,10 @@ import ti4.game.Game;
 import ti4.game.Player;
 import ti4.game.Tile;
 import ti4.game.UnitHolder;
+import ti4.helpers.Constants;
 import ti4.logging.BotLogger;
+import ti4.model.DeckRecipe;
+import ti4.model.Mapper;
 
 @UtilityClass
 class MigrationHelper {
@@ -51,7 +55,11 @@ class MigrationHelper {
     }
 
     static boolean replaceActionCards(Game game, List<String> decksToCheck, Map<String, String> replacements) {
-        if (!decksToCheck.contains(game.getAcDeckID())) {
+        DeckRecipe recipe = game.getDeckRecipe(Constants.AC_DECK);
+        boolean recipeUsesDeck = recipe != null
+                && (recipe.getAddDecks().stream().anyMatch(decksToCheck::contains)
+                        || mentionsAny(recipe, replacements.keySet()));
+        if (!decksToCheck.contains(game.getAcDeckID()) && !recipeUsesDeck) {
             return false;
         }
 
@@ -68,8 +76,53 @@ class MigrationHelper {
             for (Player player : game.getRealPlayers()) {
                 mapNeededMigrating |= replaceKey(player.getActionCards(), toReplace, replacement);
             }
+            if (recipe != null) {
+                mapNeededMigrating |= replace(recipe.getAddCards(), toReplace, replacement);
+                mapNeededMigrating |= replace(recipe.getRemoveCards(), toReplace, replacement);
+                mapNeededMigrating |= replaceKey(recipe.getCopies(), toReplace, replacement);
+            }
         }
         return mapNeededMigrating;
+    }
+
+    private static boolean mentionsAny(DeckRecipe recipe, Set<String> cardIds) {
+        return cardIds.stream()
+                .anyMatch(id -> recipe.getAddCards().contains(id)
+                        || recipe.getRemoveCards().contains(id)
+                        || recipe.getCopies().containsKey(id));
+    }
+
+    static boolean keepOldActionCardDeckVersion(
+            Game game, String deckAlias, List<String> cardsAddedToDeck, List<String> cardsDroppedFromDeck) {
+        DeckRecipe current = game.getDeckRecipe(Constants.AC_DECK);
+        boolean gameUsesDeck = deckAlias.equals(game.getAcDeckID())
+                || (current != null && current.getAddDecks().contains(deckAlias));
+        if (!gameUsesDeck) return false;
+
+        DeckRecipe recipe = DeckRecipe.copyOf(current);
+        boolean changed = false;
+        for (String cardId : cardsAddedToDeck) {
+            if (recipe.getAddCards().contains(cardId) || recipe.getRemoveCards().contains(cardId)) continue;
+            if (anotherDeckHolds(game, recipe, deckAlias, cardId)) continue;
+            recipe.getRemoveCards().add(cardId);
+            changed = true;
+        }
+        for (String cardId : cardsDroppedFromDeck) {
+            if (!Mapper.isValidActionCard(cardId)) continue;
+            if (recipe.getAddCards().contains(cardId) || recipe.getRemoveCards().contains(cardId)) continue;
+            if (anotherDeckHolds(game, recipe, deckAlias, cardId)) continue;
+            recipe.getAddCards().add(cardId);
+            changed = true;
+        }
+        if (changed) game.setDeckRecipe(Constants.AC_DECK, recipe);
+        return changed;
+    }
+
+    private static boolean anotherDeckHolds(Game game, DeckRecipe recipe, String changedDeck, String cardId) {
+        return Stream.concat(Stream.of(game.getAcDeckID()), recipe.getAddDecks().stream())
+                .filter(alias -> !alias.equals(changedDeck))
+                .map(Mapper::getDeck)
+                .anyMatch(deck -> deck != null && deck.getCardIDs().contains(cardId));
     }
 
     static boolean replaceAgendaCards(Game game, List<String> decksToCheck, Map<String, String> replacements) {

@@ -147,7 +147,7 @@ public class RoundOneService {
     }
 
     private static String getTeActionCardDeckAlias(Game game) {
-        if (!game.isAcd2()) {
+        if (!game.isAcd2Base()) {
             return game.isProphecyOfKings() ? "action_cards_te" : "action_cards_basete";
         }
         return game.isProphecyOfKings() ? "action_deck_2_pok_te" : "action_deck_2_te";

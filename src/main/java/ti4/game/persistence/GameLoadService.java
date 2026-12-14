@@ -365,6 +365,7 @@ class GameLoadService {
                 case Constants.AGENDA_DECK_ID -> game.setAgendaDeckID(info);
                 case Constants.EVENT_DECK_ID -> game.setEventDeckID(info);
                 case Constants.EXPLORATION_DECK_ID -> game.setExplorationDeckID(info);
+                case Constants.DECK_RECIPES -> game.setDeckRecipesJson(info);
                 case Constants.STRATEGY_CARD_SET -> {
                     if (Mapper.isValidStrategyCardSet(info)) {
                         game.setScSetID(info);

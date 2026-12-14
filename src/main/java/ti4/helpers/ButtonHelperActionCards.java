@@ -3660,8 +3660,7 @@ public final class ButtonHelperActionCards {
     @ButtonHandler("resolveTwin_")
     public static void resolveTwinning(Game game, Player player, String buttonID, ButtonInteractionEvent event) {
         String acName = buttonID.replace("resolveTwin_", "");
-        List<String> acStrings =
-                new ArrayList<>(Mapper.getDeck(game.getAcDeckID()).getCardIDs());
+        List<String> acStrings = new ArrayList<>(game.getActionCardDeckModel().getCardIDs());
         for (String acStringID : acStrings) {
             if (ActionCardButtonRefs.namesSameCardAs(acName, acStringID)) {
                 ActionCardHelper.resolveActionCard(event, game, player, acStringID, -99, player.getCorrectChannel());

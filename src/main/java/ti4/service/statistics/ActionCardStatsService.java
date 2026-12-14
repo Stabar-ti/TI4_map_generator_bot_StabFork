@@ -35,6 +35,7 @@ import ti4.game.Player;
 import ti4.game.helper.GameHelper;
 import ti4.game.persistence.ConsumeGameUtility;
 import ti4.helpers.ActionCardHelper;
+import ti4.helpers.Constants;
 import ti4.message.MessageHelper;
 import ti4.model.ActionCardModel;
 import ti4.model.DeckModel;
@@ -117,6 +118,7 @@ public class ActionCardStatsService {
 
         Predicate<Game> gameFilter = GameStatisticsFilterer.getStandardCompetitiveGamesFilter()
                 .and(game -> DEFAULT_AC_DECK_ID.equals(game.getAcDeckID()))
+                .and(game -> game.getDeckRecipe(Constants.AC_DECK) == null)
                 .and(game ->
                         deckCardIds.containsAll(game.getDiscardActionCards().keySet()))
                 // A table that purged Overrule played a different deck: every other card is drawn

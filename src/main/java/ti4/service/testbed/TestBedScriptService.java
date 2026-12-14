@@ -353,6 +353,13 @@ public class TestBedScriptService {
                     if (problem != null) errors.add(label + ": " + problem);
                 }
             }
+            case "deckRecipe" -> {
+                requireValue(step.getKey(), "key", label, errors);
+                if (step.getKey() != null) {
+                    String problem = TestBedDeckRecipes.problem(step.getKey(), step.getValue());
+                    if (problem != null) errors.add(label + ": " + problem);
+                }
+            }
             case "setActivePlayer" -> requireSeat(step, label, errors);
             case "sendAnonComms" -> {
                 requireSeat(step, label, errors);

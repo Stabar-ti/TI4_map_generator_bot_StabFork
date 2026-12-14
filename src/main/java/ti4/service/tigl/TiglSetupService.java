@@ -249,6 +249,9 @@ public class TiglSetupService {
         if (StringUtils.isNotBlank(game.getEventDeckID())) {
             violations.add("Galactic Events are enabled (Standard Ladder has no events)");
         }
+        if (!game.deckRecipesCountAsOfficial()) {
+            violations.add("A deck has been customised (Standard Ladder needs the official decks)");
+        }
 
         if (!game.isNormalGame() && playerCount >= 3 && playerCount <= 8) {
             violations.add("This game uses homebrew, scenario or Galactic Event modes (Standard Ladder allows none)");

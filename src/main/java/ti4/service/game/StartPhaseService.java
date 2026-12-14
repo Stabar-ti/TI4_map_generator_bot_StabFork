@@ -772,7 +772,7 @@ public class StartPhaseService {
                             }
                         }));
 
-        if (game.isAcd2() && game.getRound() > 1) {
+        if (game.hasAcd2ActionCards() && game.getRound() > 1) {
             handleStartOfStrategyForAcd2(game);
         }
         if (!game.isFowMode()) {

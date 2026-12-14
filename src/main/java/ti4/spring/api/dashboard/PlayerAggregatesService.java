@@ -557,7 +557,7 @@ class PlayerAggregatesService {
         });
 
         var scSet = Mapper.getStrategyCardSets().get(game.getScSetID());
-        return decksOfficial && scSet != null && scSet.getSource().isOfficial();
+        return decksOfficial && scSet != null && scSet.getSource().isOfficial() && game.deckRecipesCountAsOfficial();
     }
 
     private static boolean allTilesOfficial(Game game) {

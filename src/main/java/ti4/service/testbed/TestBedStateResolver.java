@@ -62,7 +62,12 @@ public class TestBedStateResolver {
             "fowOptions",
             "fogPreset",
             "sectors",
-            "megagameSpeakers");
+            "megagameSpeakers",
+            "acDeck",
+            "acDeckFullSize",
+            "acRecipe",
+            "recipesOfficial",
+            "recipeAdditions");
     public static final List<String> SEAT_FIELDS = List.of(
             "tg",
             "commodities",
@@ -162,6 +167,11 @@ public class TestBedStateResolver {
             case "relicDeck" -> joinSorted(game.getAllRelics());
             case "soDeck" -> joinSorted(game.getSecretObjectives());
             case "soDeckSize" -> String.valueOf(game.getSecretObjectives().size());
+            case "acDeck" -> joinSorted(game.getActionCards());
+            case "acDeckFullSize" -> String.valueOf(game.getActionCardFullDeckSize());
+            case "acRecipe" -> TestBedDeckRecipes.describeRecipe(game);
+            case "recipesOfficial" -> String.valueOf(game.deckRecipesCountAsOfficial());
+            case "recipeAdditions" -> String.valueOf(game.hasDeckRecipeAdditionsOrCopies());
             case "decks" ->
                 "ac:" + game.getAcDeckID() + ",so:" + game.getSoDeckID() + ",relic:" + game.getRelicDeckID()
                         + ",explore:" + game.getExplorationDeckID() + ",agenda:" + game.getAgendaDeckID();

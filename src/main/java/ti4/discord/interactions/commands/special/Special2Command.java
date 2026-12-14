@@ -18,6 +18,11 @@ public class Special2Command implements ParentCommand {
                     new LoreCommand(),
                     new Skulls(),
                     new ImportDeckConfig(),
+                    new DeckCard(),
+                    new DeckSet(),
+                    new DeckRecipeCommand(),
+                    new DeckPreset(),
+                    new DeckEdit(),
                     new SetupBotPlayer())
             .collect(Collectors.toMap(Subcommand::getName, subcommand -> subcommand));
 

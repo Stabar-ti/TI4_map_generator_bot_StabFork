@@ -136,6 +136,13 @@ A single action row can hold **either** up to 5 buttons **or** one select menu â
   the same; unseeded, `current()` is `ThreadLocalRandom`, so nothing changes in production.
   Map rendering is the one exception: it uses `RenderRandom`. Move old call sites over when
   you touch them.
+- **A game's action card deck is its base deck plus its deck recipe.** Read it with
+  `game.getActionCardDeckModel()`, never `Mapper.getDeck(game.getAcDeckID())`, which misses added, removed and
+  copied cards; `ActionCardBaseDeckReadGuardTest` fails the build otherwise. Edits go through `DeckRecipeService`.
+  After changing a shipped action card deck JSON, keep running games on the old cards with a migration that calls
+  `MigrationHelper.keepOldActionCardDeckVersion` (it writes the difference into each game's recipe; a recipe with
+  additions makes the game unofficial for TIGL). A new card set is a new deck file as before; games combine decks
+  through the recipe instead of new pool decks. See "Deck recipe" in [GLOSSARY.md](GLOSSARY.md).
 - **Agents, genomes and homebrew agents live apart.** Official agents are modules under
   `ti4.service.leader.agent.modules`. The agent core in `ti4.service.leader.agent` and those modules never name
   Twilight's Fall, genomes or homebrew. Genomes (Twilight's Fall and TK Nova) live in

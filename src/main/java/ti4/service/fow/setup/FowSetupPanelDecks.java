@@ -29,6 +29,7 @@ import ti4.model.Mapper;
 import ti4.model.StrategyCardSetModel;
 import ti4.service.fow.setup.FowSetupDecksService.DeckSlot;
 import ti4.service.game.DeckConfigImportService;
+import ti4.service.game.DeckEditorPanel;
 import ti4.service.game.SetDeckService;
 
 @GuardedBy(FowSetupPanelGuard.class)
@@ -39,6 +40,7 @@ final class FowSetupPanelDecks {
     private static final String DECK_PREFIX = "fowWizDeck_";
     private static final String IMPORT_MODAL = "fowWizDeckImport~MDL";
     private static final String IMPORT_RESOLVE = "fowWizDeckImportResolve";
+    private static final String EDIT_CARDS = "fowWizDeckEditCards";
     private static final String STRATEGY_CARDS = "sc";
     private static final String SLOT_SUBVIEW = "decks:slot:";
     private static final int MENUS_PER_PAGE = 3;
@@ -67,7 +69,8 @@ final class FowSetupPanelDecks {
         StrategyCardSetModel scSet = game.getStrategyCardSet();
         text.append("> Strategy Card Set: ")
                 .append(scSet != null ? scSet.getName() : "_unset_")
-                .append("\n\n-# **Remove single cards** with `/custom remove_ac_from_game`, `remove_agenda_from_game`,")
+                .append("\n\n-# **Action cards:** add, remove or copy any card with Edit action cards.")
+                .append(" **Other decks:** remove single cards with `/custom remove_agenda_from_game`,")
                 .append(" `remove_relic_from_game`, `remove_so_from_game`, `remove_po_from_game`,")
                 .append(" `remove_sc_from_game` or `/explore remove`. Technology and event decks have none.");
 
@@ -87,7 +90,9 @@ final class FowSetupPanelDecks {
                 List.of(TextDisplay.of(text.toString())),
                 List.of(
                         ActionRow.of(slotSelect),
-                        ActionRow.of(Buttons.blue(IMPORT_MODAL, "Import Deck-editor config..."))));
+                        ActionRow.of(
+                                Buttons.blue(IMPORT_MODAL, "Import Deck-editor config..."),
+                                Buttons.blue(EDIT_CARDS, "Edit action cards..."))));
     }
 
     private static String deckName(Game game, DeckSlot slot) {
@@ -164,6 +169,12 @@ final class FowSetupPanelDecks {
         return success
                 ? "Set " + slot.label() + " deck to **" + deck.getName() + "**."
                 : "Could not set that deck (validation failed).";
+    }
+
+    @ButtonHandler(EDIT_CARDS)
+    static void openCardEditor(ButtonInteractionEvent event, Game game) {
+        DeckEditorPanel.post(event, game);
+        FowSetupPanel.show(event, game, "Action card deck editor posted below.");
     }
 
     static Modal importModal() {

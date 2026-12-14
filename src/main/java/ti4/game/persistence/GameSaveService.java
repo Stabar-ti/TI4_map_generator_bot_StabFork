@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.experimental.UtilityClass;
 import net.dv8tion.jda.internal.utils.tuple.Pair;
+import org.apache.commons.lang3.StringUtils;
 import ti4.game.Expeditions;
 import ti4.game.Game;
 import ti4.game.Leader;
@@ -45,6 +46,7 @@ import ti4.json.UnitKeyMapKeySerializer;
 import ti4.logging.BotLogger;
 import ti4.logging.LogOrigin;
 import ti4.message.MessageHelper;
+import ti4.model.DeckRecipes;
 import ti4.model.Mapper;
 import ti4.model.TemporaryCombatModifierModel;
 import ti4.service.draft.DraftManager;
@@ -675,6 +677,7 @@ class GameSaveService {
         writer.write(System.lineSeparator());
         writer.write(Constants.EXPLORATION_DECK_ID + " " + game.getExplorationDeckID());
         writer.write(System.lineSeparator());
+        writeDeckRecipes(writer, game);
 
         writeStrLine(writer, Constants.ABILITY_DECK_ID, game.getAbilitySpliceDeckID());
         writeStrLine(writer, Constants.GENOME_DECK_ID, game.getGenomeSpliceDeckID());
@@ -1194,6 +1197,15 @@ class GameSaveService {
                 .toList();
         writer.write(field + " " + String.join(",", escaped));
         writer.write(System.lineSeparator());
+    }
+
+    private static void writeDeckRecipes(Writer writer, Game game) throws IOException {
+        DeckRecipes recipes = game.getDeckRecipesUnsafe();
+        if (recipes != null) {
+            if (!recipes.isEmpty()) writeStrLine(writer, Constants.DECK_RECIPES, mapper.writeValueAsString(recipes));
+        } else if (StringUtils.isNotBlank(game.getDeckRecipesJson())) {
+            writeStrLine(writer, Constants.DECK_RECIPES, game.getDeckRecipesJson());
+        }
     }
 
     private static void writeStrLine(Writer writer, String field, String str) throws IOException {

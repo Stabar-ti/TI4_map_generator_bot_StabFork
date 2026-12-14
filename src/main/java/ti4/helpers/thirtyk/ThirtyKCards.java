@@ -11,6 +11,7 @@ import lombok.experimental.UtilityClass;
 import ti4.game.Game;
 import ti4.game.Player;
 import ti4.game.Tile;
+import ti4.helpers.Constants;
 import ti4.helpers.FoWHelper;
 import ti4.model.ActionCardModel;
 import ti4.model.DeckModel;
@@ -38,11 +39,17 @@ public class ThirtyKCards {
     public static boolean inUse(Game game) {
         if (game == null) return false;
         if (!game.getStoredValue(IN_USE_KEY).isBlank()) return true;
-        boolean usesThirtyKDeck = Stream.of(
-                        game.getAcDeckID(), game.getSoDeckID(), game.getRelicDeckID(), game.getExplorationDeckID())
-                .anyMatch(ThirtyKCards::deckHasThirtyKCards);
+        boolean usesThirtyKDeck =
+                Stream.of(game.getAcDeckID(), game.getSoDeckID(), game.getRelicDeckID(), game.getExplorationDeckID())
+                                .anyMatch(ThirtyKCards::deckHasThirtyKCards)
+                        || recipeAddsThirtyKActionCards(game);
         if (usesThirtyKDeck) game.setStoredValue(IN_USE_KEY, "true");
         return usesThirtyKDeck;
+    }
+
+    private static boolean recipeAddsThirtyKActionCards(Game game) {
+        if (game.getDeckRecipe(Constants.AC_DECK) == null) return false;
+        return game.getActionCardDeckModel().getCardIDs().stream().anyMatch(ThirtyKCards::isActionCard);
     }
 
     private static boolean deckHasThirtyKCards(String deckID) {

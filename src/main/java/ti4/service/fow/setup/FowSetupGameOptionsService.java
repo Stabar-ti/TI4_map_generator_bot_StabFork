@@ -181,7 +181,7 @@ final class FowSetupGameOptionsService {
             case HBDSEXPLORES -> game.isUnchartedSpaceStuff();
             case HBLOSTLEGACIESTILES -> game.isLostLegaciesTiles();
             case HBREFRACTURE -> game.isRefractureMode();
-            case HBACDECK2 -> game.isAcd2();
+            case HBACDECK2 -> game.isAcd2Base();
             // Both toggles share Game.absolMode - no single flag can tell them apart, so this is
             // tracked in wizard state instead. Can drift if absolMode is set from outside this
             // submenu (e.g. the old flat "Supported Homebrew" button) - see the DECKS category note.

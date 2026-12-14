@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -97,6 +98,7 @@ import ti4.service.testbed.TestBedService;
 import ti4.service.tournament.TournamentAccess;
 import ti4.settings.GlobalSettings;
 import ti4.spring.service.tournament.TournamentService;
+import ti4.spring.service.userdeckpreset.UserDeckPresetService;
 
 @UtilityClass
 class AutoCompleteProvider {
@@ -156,12 +158,27 @@ class AutoCompleteProvider {
         }
     }
 
+    private static List<Command.Choice> deckPresetSlotChoices(CommandAutoCompleteInteractionEvent event) {
+        UserDeckPresetService presets = UserDeckPresetService.getBean();
+        Map<Integer, String> names = new HashMap<>();
+        presets.list(event.getUser().getId()).forEach(preset -> names.put(preset.slot(), preset.name()));
+        String entered = event.getFocusedOption().getValue().toLowerCase(Locale.ROOT);
+        List<Command.Choice> choices = new ArrayList<>();
+        for (int slot = 1; slot <= UserDeckPresetService.MAX_SLOTS; slot++) {
+            String label = slot + " · " + names.getOrDefault(slot, "(empty)");
+            if (label.toLowerCase(Locale.ROOT).contains(entered)) choices.add(new Command.Choice(label, slot));
+        }
+        return choices;
+    }
+
     private static void handleOptions(
             @NotNull CommandAutoCompleteInteractionEvent event,
             @NotNull String optionName,
             String subcommandName,
             String gameName) {
         switch (optionName) {
+            case Constants.DECK_PRESET_SLOT ->
+                event.replyChoices(deckPresetSlotChoices(event)).queue(Consumers.nop(), BotLogger::catchRestError);
             case Constants.COLOR -> {
                 String enteredValue = event.getFocusedOption().getValue();
                 List<Command.Choice> options = Mapper.getColors().stream()

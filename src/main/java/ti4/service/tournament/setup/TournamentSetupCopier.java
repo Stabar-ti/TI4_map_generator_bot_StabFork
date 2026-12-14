@@ -19,6 +19,7 @@ import ti4.helpers.Constants;
 import ti4.json.JsonMapperManager;
 import ti4.model.DeckModel;
 import ti4.model.DeckModel.DeckType;
+import ti4.model.DeckRecipe;
 import ti4.model.Mapper;
 import ti4.service.game.MonumentsService;
 import ti4.service.megagame.MegagameGroupService;
@@ -135,7 +136,8 @@ public class TournamentSetupCopier {
     public static Map<String, Set<String>> removedCards(Game source) {
         Map<String, Set<String>> removed = new LinkedHashMap<>();
         for (String alias : deckAliases(source)) {
-            DeckModel deck = Mapper.getDeck(alias);
+            DeckModel deck =
+                    alias.equals(source.getAcDeckID()) ? source.getActionCardDeckModel() : Mapper.getDeck(alias);
             if (deck == null || deck.getType() == null) continue;
             Set<String> present = presentCards(source, deck.getType());
             if (present == null) continue;
@@ -248,6 +250,7 @@ public class TournamentSetupCopier {
     }
 
     private static void copyDecks(Game source, Game target, List<String> problems) {
+        target.setDeckRecipe(Constants.AC_DECK, DeckRecipe.copyOf(source.getDeckRecipe(Constants.AC_DECK)));
         resetDeck(source.getAcDeckID(), target::resetActionCardDeck, problems);
         resetDeck(source.getSoDeckID(), target::resetSecretObjectiveDeck, problems);
         resetDeck(source.getRelicDeckID(), target::resetRelicDeck, problems);

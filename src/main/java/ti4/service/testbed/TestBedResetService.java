@@ -62,7 +62,7 @@ public class TestBedResetService {
         game.setPhaseOfGame("");
         game.setRound(1);
         game.getPlayedSCs().forEach(sc -> game.setSCPlayed(sc, false));
-        game.setActionCards(new ArrayList<>(Mapper.getDeck(game.getAcDeckID()).getNewShuffledDeck()));
+        game.setActionCards(new ArrayList<>(game.getActionCardDeckModel().getNewShuffledDeck()));
         game.removeOverruleIfPurged();
         game.getDiscardActionCards().clear();
         game.setSecretObjectives(

@@ -103,6 +103,8 @@ import ti4.model.ActionCardModel;
 import ti4.model.BoardPosition;
 import ti4.model.BorderAnomalyHolder;
 import ti4.model.DeckModel;
+import ti4.model.DeckRecipe;
+import ti4.model.DeckRecipes;
 import ti4.model.ExploreModel;
 import ti4.model.FactionModel;
 import ti4.model.GalaxyNames;
@@ -121,6 +123,8 @@ import ti4.service.draft.DraftManager;
 import ti4.service.draft.DraftTileManager;
 import ti4.service.emoji.MiscEmojis;
 import ti4.service.emoji.SourceEmojis;
+import ti4.service.fow.GMService;
+import ti4.service.game.DeckRecipeResolver;
 import ti4.service.game.MonumentsService;
 import ti4.service.info.KnownCardsService;
 import ti4.service.info.KnownCardsService.KnownCardType;
@@ -129,6 +133,7 @@ import ti4.service.milty.MiltyDraftManager;
 import ti4.service.objectives.CustomObjective;
 import ti4.service.objectives.SecretObjectiveDeckService;
 import ti4.service.option.FOWOptionService.FOWOption;
+import ti4.settings.GlobalSettings;
 import ti4.spring.service.gameevent.GameEventService;
 import ti4.spring.service.gameevent.GameEventType;
 import tools.jackson.databind.JsonNode;
@@ -318,6 +323,13 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
     @Getter
     @Setter
     private String miltyJson;
+
+    @Getter
+    @Setter
+    private String deckRecipesJson;
+
+    private DeckRecipes deckRecipes;
+    private boolean deckRecipesUnreadable;
 
     @Getter
     @Setter
@@ -630,6 +642,54 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
                     getActionsChannel());
         }
         return baseGameMiniMiltySettings;
+    }
+
+    public DeckRecipes getDeckRecipesUnsafe() {
+        return deckRecipes;
+    }
+
+    public DeckRecipes getDeckRecipes() {
+        if (deckRecipes == null && !deckRecipesUnreadable) {
+            deckRecipes = parseDeckRecipes();
+            deckRecipesUnreadable = deckRecipes == null;
+        }
+        return deckRecipes;
+    }
+
+    private DeckRecipes parseDeckRecipes() {
+        if (StringUtils.isBlank(deckRecipesJson)) return new DeckRecipes();
+        try {
+            return mapper.readValue(deckRecipesJson, DeckRecipes.class);
+        } catch (Exception e) {
+            BotLogger.error(new LogOrigin(this), "Failed loading deck recipes for `" + getName() + "`", e);
+            return null;
+        }
+    }
+
+    public DeckRecipe getDeckRecipe(String slotKey) {
+        DeckRecipes recipes = getDeckRecipes();
+        return recipes == null ? null : recipes.get(slotKey);
+    }
+
+    public void setDeckRecipe(String slotKey, DeckRecipe recipe) {
+        if (getDeckRecipes() == null) {
+            deckRecipes = new DeckRecipes();
+            deckRecipesUnreadable = false;
+        }
+        deckRecipes.put(slotKey, recipe);
+    }
+
+    public boolean hasDeckRecipes() {
+        DeckRecipes recipes = getDeckRecipes();
+        return recipes != null && !recipes.isEmpty();
+    }
+
+    public DeckModel getActionCardDeckModel() {
+        return effectiveActionCardDeck(Mapper.getDeck(getAcDeckID()));
+    }
+
+    private DeckModel effectiveActionCardDeck(DeckModel base) {
+        return DeckRecipeResolver.resolve(base, getDeckRecipe(Constants.AC_DECK));
     }
 
     private <T> T initializeSetting(
@@ -1162,7 +1222,19 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
     }
 
     public boolean isAcd2() {
+        if (!isAcd2Base()) return false;
+        DeckRecipe recipe = getDeckRecipe(Constants.AC_DECK);
+        return recipe == null || DeckRecipeResolver.addsOnlyActionCardsFrom(recipe, ComponentSource.action_deck_2);
+    }
+
+    public boolean isAcd2Base() {
         return getAcDeckID().startsWith("action_deck_2");
+    }
+
+    public boolean hasAcd2ActionCards() {
+        if (getDeckRecipe(Constants.AC_DECK) == null) return isAcd2();
+        return getActionCardDeckModel().getCardIDs().stream()
+                .anyMatch(id -> DeckRecipeResolver.isActionCardFrom(id, ComponentSource.action_deck_2));
     }
 
     public boolean isNormalGame() {
@@ -3029,6 +3101,7 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
 
     // Don't shuffle back cards with a status
     private boolean reshuffleActionCardDiscard() {
+        dropDiscardedCardsTheRecipeTookOut();
         List<String> acsToShuffle = getDiscardActionCards().keySet().stream()
                 .filter(ac -> getDiscardACStatus().get(ac) == null)
                 .toList();
@@ -3543,6 +3616,17 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
     }
 
     /** Removes a card from the discard pile and every piece of bookkeeping that hangs off it. */
+    private void dropDiscardedCardsTheRecipeTookOut() {
+        DeckRecipe recipe = getDeckRecipe(Constants.AC_DECK);
+        if (recipe == null) return;
+        Set<String> deckIds = new HashSet<>(getActionCardDeckModel().getCardIDs());
+        List<String> takenOut = getDiscardActionCards().keySet().stream()
+                .filter(ac -> getDiscardACStatus().get(ac) == null)
+                .filter(ac -> DeckRecipeResolver.takesOut(recipe, deckIds, ac))
+                .toList();
+        takenOut.forEach(this::removeFromDiscard);
+    }
+
     private void removeFromDiscard(String acID) {
         getDiscardActionCards().remove(acID);
         getDiscardACStatus().remove(acID);
@@ -4023,7 +4107,7 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
 
     public void resetActionCardDeck(DeckModel deck) {
         setAcDeckID(deck.getAlias());
-        setActionCards(deck.getNewShuffledDeck());
+        setActionCards(effectiveActionCardDeck(deck).getNewShuffledDeck());
         removeOverruleIfPurged();
         getDiscardActionCards().clear();
         getDiscardACStatus().clear();
@@ -4094,9 +4178,13 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
         if (getAcDeckID().equals(deck.getAlias())) return true;
 
         boolean shuffledExtrasIn = false;
-        List<String> oldDeck = new ArrayList<>(Mapper.getDeck(getAcDeckID()).getNewShuffledDeck());
+        List<String> oldDeck = new ArrayList<>(getActionCardDeckModel().getNewShuffledDeck());
+        DeckRecipe recipe = getDeckRecipe(Constants.AC_DECK);
+        List<String> unusedBefore =
+                recipe == null ? List.of() : DeckRecipeResolver.unusedChanges(Mapper.getDeck(getAcDeckID()), recipe);
         setAcDeckID(deck.getAlias());
-        List<String> newDeck = new ArrayList<>(deck.getNewShuffledDeck());
+        DeckModel effectiveDeck = effectiveActionCardDeck(deck);
+        List<String> newDeck = new ArrayList<>(effectiveDeck.getNewShuffledDeck());
         for (String ac : oldDeck) {
             newDeck.remove(ac);
         }
@@ -4117,7 +4205,7 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
             }
         }
         if (!shuffledExtrasIn) {
-            setActionCards(deck.getNewShuffledDeck());
+            setActionCards(effectiveDeck.getNewShuffledDeck());
         } else {
             for (String acID : newDeck) {
                 getActionCards().add(acID);
@@ -4125,12 +4213,30 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
             Collections.shuffle(getActionCards(), RandomHelper.current());
         }
         removeOverruleIfPurged();
+        if (recipe != null) reportRecipeChangesThatNoLongerApply(event, deck, recipe, unusedBefore);
         return true;
+    }
+
+    private void reportRecipeChangesThatNoLongerApply(
+            GenericInteractionCreateEvent event, DeckModel newBase, DeckRecipe recipe, List<String> unusedBefore) {
+        List<String> newlyUnused = DeckRecipeResolver.unusedChanges(newBase, recipe).stream()
+                .filter(id -> !unusedBefore.contains(id))
+                .toList();
+        if (newlyUnused.isEmpty()) return;
+        MessageChannel channel = isFowMode()
+                ? GMService.getGMChannel(this)
+                : event == null ? getActionsChannel() : event.getMessageChannel();
+        if (channel == null) return;
+        MessageHelper.sendMessageToChannel(
+                channel,
+                "The action card deck is now " + newBase.getName() + ". These recipe changes don't apply to it"
+                        + " and are kept in case the deck switches back: " + DeckRecipeResolver.listCapped(newlyUnused)
+                        + ".");
     }
 
     public void removeOverruleIfPurged() {
         if (isOverrulePurged()) {
-            getActionCards().removeIf("overrule"::equals);
+            getActionCards().removeIf(id -> "overrule".equals(DeckRecipeResolver.baseId(id)));
         }
     }
 
@@ -5033,7 +5139,7 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
     }
 
     public int getActionCardFullDeckSize() {
-        DeckModel acDeckModel = Mapper.getDeck(getAcDeckID());
+        DeckModel acDeckModel = getActionCardDeckModel();
         if (acDeckModel != null) return acDeckModel.getCardCount();
         return -1;
     }
@@ -5525,7 +5631,26 @@ public class Game extends GameProperties implements StoredValueHelper, TwilightF
         if (scset == null || !scset.getSource().isOfficial()) {
             allDecksOfficial = false;
         }
-        return allDecksOfficial;
+        return allDecksOfficial && deckRecipesCountAsOfficial();
+    }
+
+    public boolean deckRecipesCountAsOfficial() {
+        DeckRecipes recipes = getDeckRecipes();
+        if (deckRecipesUnreadable) return false;
+        if (recipes == null || recipes.isEmpty()) return true;
+        boolean removeOnlyIsOfficial =
+                GlobalSettings.ImplementedSettings.REMOVE_ONLY_DECK_RECIPES_ARE_OFFICIAL.getAsBoolean(false);
+        return removeOnlyIsOfficial
+                && recipes.getRecipes().values().stream()
+                        .allMatch(recipe -> recipe == null || recipe.isEmpty() || recipe.isRemoveOnly());
+    }
+
+    public boolean hasDeckRecipeAdditionsOrCopies() {
+        DeckRecipes recipes = getDeckRecipes();
+        if (deckRecipesUnreadable) return true;
+        return recipes != null
+                && recipes.getRecipes().values().stream()
+                        .anyMatch(recipe -> recipe != null && (recipe.hasAdditions() || recipe.hasCopies()));
     }
 
     private boolean checkAllTilesAreOfficial() {

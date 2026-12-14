@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javax.annotation.Nullable;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -516,6 +517,11 @@ public final class TestBedScriptRunner {
                 if (problem != null) problems.add(problem);
             }
             case "setLore" -> LoreService.replaceLore(game, TestBedScriptService.loreEntries(step.getValue()));
+            case "deckRecipe" -> {
+                String result = TestBedDeckRecipes.apply(
+                        origin, developer.getId(), game, step.getKey(), step.getValue(), problems);
+                if (result != null) MessageHelper.sendMessageToChannel(game.getMainGameChannel(), result);
+            }
             case "fogView" -> {
                 Player seat = seat(game, step.getAs());
                 if (seat == null) {
@@ -774,6 +780,11 @@ public final class TestBedScriptRunner {
 
     static String messageText(Message message) {
         StringBuilder text = new StringBuilder(message.getContentRaw());
+        if (message.isUsingComponentsV2()) {
+            message.getComponentTree()
+                    .findAll(TextDisplay.class)
+                    .forEach(display -> appendLine(text, display.getContent()));
+        }
         for (MessageEmbed embed : message.getEmbeds()) {
             appendLine(
                     text, embed.getAuthor() == null ? null : embed.getAuthor().getName());

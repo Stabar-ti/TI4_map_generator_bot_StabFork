@@ -26,7 +26,8 @@ public class TestBedScript {
             "setGameOption",
             "placeTile",
             "setLore",
-            "fogView");
+            "fogView",
+            "deckRecipe");
 
     private String name;
     private String description;

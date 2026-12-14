@@ -172,6 +172,23 @@ public class ComponentPanel {
         return rows;
     }
 
+    public static List<ActionRow> multiSelectPages(
+            String idPrefix, List<SelectOption> options, int page, int menusPerPage, String placeholder) {
+        List<List<SelectOption>> menus = ListUtils.partition(options, SelectMenu.OPTIONS_MAX_AMOUNT);
+        List<ActionRow> rows = new ArrayList<>();
+        int first = page * menusPerPage;
+        for (int index = first; index < menus.size() && index < first + menusPerPage; index++) {
+            List<SelectOption> menu = menus.get(index);
+            String range = menus.size() > 1 ? rangeLabel(menu, SupportedLanguage.EN) : "";
+            rows.add(ActionRow.of(StringSelectMenu.create(idPrefix + index)
+                    .setPlaceholder(StringUtils.left(placeholder + range, SelectMenu.PLACEHOLDER_MAX_LENGTH))
+                    .addOptions(menu)
+                    .setRequiredRange(0, menu.size())
+                    .build()));
+        }
+        return rows;
+    }
+
     public static int pageCount(int optionCount, int menusPerPage) {
         int menus = (optionCount + SelectMenu.OPTIONS_MAX_AMOUNT - 1) / SelectMenu.OPTIONS_MAX_AMOUNT;
         return Math.max(1, (menus + menusPerPage - 1) / menusPerPage);

@@ -12,8 +12,11 @@ import ti4.helpers.FoWHelper;
 import ti4.helpers.URLReaderHelper;
 import ti4.message.MessageHelper;
 import ti4.service.game.DeckConfigImportService;
+import ti4.spring.service.userdeckpreset.UserDeckPresetService;
 
 class ImportDeckConfig extends GameStateSubcommand {
+
+    private static final String PRESET_NAME = "preset_name";
 
     ImportDeckConfig() {
         super(
@@ -23,7 +26,16 @@ class ImportDeckConfig extends GameStateSubcommand {
                 false);
         addOptions(
                 new OptionData(OptionType.ATTACHMENT, "file", "Deck config .json exported from the Deck-editor tool"),
-                new OptionData(OptionType.STRING, "url", "URL to the deck config JSON (alternative to file)"));
+                new OptionData(OptionType.STRING, "url", "URL to the deck config JSON (alternative to file)"),
+                new OptionData(
+                                OptionType.INTEGER,
+                                Constants.DECK_PRESET_SLOT,
+                                "Also save the imported decks to this preset slot")
+                        .setAutoComplete(true)
+                        .setMinValue(1)
+                        .setMaxValue(UserDeckPresetService.MAX_SLOTS),
+                new OptionData(OptionType.STRING, PRESET_NAME, "Name for the saved preset")
+                        .setMaxLength(UserDeckPresetService.MAX_NAME_LENGTH));
     }
 
     @Override
@@ -57,6 +69,29 @@ class ImportDeckConfig extends GameStateSubcommand {
             return;
         }
 
-        DeckConfigImportService.importDeckConfig(event, game, json);
+        boolean imported = DeckConfigImportService.importDeckConfig(event, game, json);
+        OptionMapping slotOption = event.getOption(Constants.DECK_PRESET_SLOT);
+        if (imported && slotOption != null) {
+            saveAsPreset(event, game, json, slotOption.getAsInt());
+        }
+    }
+
+    private static void saveAsPreset(SlashCommandInteractionEvent event, Game game, String json, int slot) {
+        UserDeckPresetService presets = UserDeckPresetService.getBean();
+        if (!presets.isAvailable()) {
+            MessageHelper.sendMessageToEventChannel(
+                    event, "Not saved: deck presets are unavailable during database maintenance.");
+            return;
+        }
+        String name = event.getOption(PRESET_NAME, "Imported decks", OptionMapping::getAsString);
+        try {
+            String preset =
+                    DeckConfigImportService.exportDeckConfig(game, DeckConfigImportService.touchedSlotKeys(json));
+            presets.save(event.getUser().getId(), slot, name, preset);
+            MessageHelper.sendMessageToEventChannel(
+                    event, "Saved the imported decks to your preset slot " + slot + " (" + name + ").");
+        } catch (IllegalArgumentException e) {
+            MessageHelper.sendMessageToEventChannel(event, "Not saved: " + e.getMessage());
+        }
     }
 }

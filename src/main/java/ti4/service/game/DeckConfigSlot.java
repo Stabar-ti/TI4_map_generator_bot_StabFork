@@ -58,6 +58,10 @@ enum DeckConfigSlot {
         return currentDeckId.apply(game);
     }
 
+    boolean supportsRecipes() {
+        return this == ACTION_CARDS;
+    }
+
     boolean hasDrawPile() {
         return this != TECHNOLOGY;
     }

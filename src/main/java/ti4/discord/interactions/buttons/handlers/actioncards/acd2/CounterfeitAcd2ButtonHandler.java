@@ -33,7 +33,7 @@ public class CounterfeitAcd2ButtonHandler {
 
     public static boolean offerDrawWindow(
             GenericInteractionCreateEvent event, Game game, Player drawer, String relicId) {
-        if (!game.isAcd2() || !Mapper.isValidRelic(relicId) || !counterfeitAvailable(game)) return false;
+        if (!game.hasAcd2ActionCards() || !Mapper.isValidRelic(relicId) || !counterfeitAvailable(game)) return false;
 
         PendingDraw draw = new PendingDraw(UUID.randomUUID().toString(), drawer, relicId, false);
         storeDraw(game, draw);

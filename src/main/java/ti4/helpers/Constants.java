@@ -405,6 +405,13 @@ public final class Constants {
     public static final String IMPORT_MAP_JSON = "import_json";
     public static final String EXPORT_MAP_JSON = "export_json";
     public static final String IMPORT_DECK_CONFIG = "import_deck_config";
+    public static final String DECK_CARD = "deck_card";
+    public static final String DECK_SET = "deck_set";
+    public static final String DECK_RECIPE = "deck_recipe";
+    public static final String DECK_PRESET = "deck_preset";
+    public static final String DECK_EDIT = "deck_edit";
+    public static final String DECK_PRESETS = "deck_presets";
+    public static final String DECK_PRESET_SLOT = "deck_preset_slot";
     public static final String INTERACTIVE_BUILDER = "interactive_builder";
     public static final String ADD_CC = "add_cc";
     public static final String ADD_CC_FROM_TACTICS = "add_cc_from_tactics";
@@ -1587,6 +1594,7 @@ public final class Constants {
     public static final String BREAKTHROUGH_TGS_MAP = "breakthrough_tgs_map";
 
     public static final String AC_DECK_ID = "ac_deck_id";
+    public static final String DECK_RECIPES = "deck_recipes";
     public static final String SO_DECK_ID = "so_deck_id";
     public static final String STAGE_1_PUBLIC_DECK_ID = "stage_1_public_deck_id";
     public static final String STAGE_2_PUBLIC_DECK_ID = "stage_2_public_deck_id";

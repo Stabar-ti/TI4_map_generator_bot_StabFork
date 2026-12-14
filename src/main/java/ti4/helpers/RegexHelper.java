@@ -268,7 +268,7 @@ public class RegexHelper {
     public static String acRegex(Game game) {
         Set<String> allACs = new HashSet<>();
         if (game != null) {
-            allACs.addAll(Mapper.getDeck(game.getAcDeckID()).getNewDeck());
+            allACs.addAll(game.getActionCardDeckModel().getNewDeck());
             allACs.addAll(game.getActionCards());
             allACs.addAll(game.getDiscardActionCards().keySet());
         } else {
@@ -281,7 +281,7 @@ public class RegexHelper {
     public static String acRegex(Game game, Player player) {
         Set<String> allACs = new HashSet<>();
         if (game != null) {
-            allACs.addAll(Mapper.getDeck(game.getAcDeckID()).getNewDeck());
+            allACs.addAll(game.getActionCardDeckModel().getNewDeck());
             allACs.addAll(game.getActionCards());
             allACs.addAll(game.getDiscardActionCards().keySet());
         } else {

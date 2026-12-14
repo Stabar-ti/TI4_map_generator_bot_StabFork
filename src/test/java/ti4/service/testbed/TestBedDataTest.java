@@ -272,6 +272,30 @@ class TestBedDataTest extends BaseTi4Test {
         assertEquals(2, scriptErrors.size(), String.join("\n", scriptErrors));
     }
 
+    // Deck recipe steps need a known key and a value that fits it; clear/reset/reimport take none.
+    @Test
+    void deckRecipeIsValidated() {
+        List<String> scriptErrors = TestBedScriptService.validate(TestBedScriptService.parse("""
+                { "preset": "ac-2p",
+                  "steps": [
+                    { "do": "deckRecipe", "key": "shred" },
+                    { "do": "deckRecipe", "key": "addCard", "value": "notacard" },
+                    { "do": "deckRecipe", "key": "copies", "value": "assassin=4" },
+                    { "do": "deckRecipe", "key": "switchDeck", "value": "agendas_pok" },
+                    { "do": "deckRecipe", "key": "savePreset", "value": "11" },
+                    { "do": "deckRecipe", "key": "copies", "value": "assassin=3" },
+                    { "do": "deckRecipe", "key": "clear" }
+                  ] }"""));
+        assertContains(
+                scriptErrors,
+                "unknown `deckRecipe` key `shred`",
+                "unknown action card `notacard`",
+                "count must be 1 to 3",
+                "`agendas_pok` is not an action card deck",
+                "preset slot must be 1 to 10");
+        assertEquals(5, scriptErrors.size(), String.join("\n", scriptErrors));
+    }
+
     // Lore entries use the stored format; a typo in a receiver or trigger must fail before a live run.
     // `none` clears lore, and `gm:activity` is a shared scope with no seat.
     @Test

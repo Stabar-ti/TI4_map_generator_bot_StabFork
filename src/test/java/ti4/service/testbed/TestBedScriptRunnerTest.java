@@ -10,6 +10,8 @@ import java.util.List;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.container.Container;
+import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.tree.MessageComponentTree;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -87,6 +89,18 @@ class TestBedScriptRunnerTest {
                 List.of("Roll", "Combat", "Round 1", "Space combat", "Hits", "Total hits 2", "rolled by sol")) {
             assertTrue(text.contains(part), part);
         }
+    }
+
+    // Components V2 panels carry their text in text displays, not in the message content.
+    @Test
+    void messageTextIncludesPanelTextDisplays() {
+        Message message = mock(Message.class);
+        when(message.getContentRaw()).thenReturn("");
+        when(message.isUsingComponentsV2()).thenReturn(true);
+        when(message.getComponentTree())
+                .thenReturn(MessageComponentTree.of(List.of(Container.of(TextDisplay.of("Deck editor")))));
+
+        assertTrue(TestBedScriptRunner.messageText(message).contains("Deck editor"));
     }
 
     @Test

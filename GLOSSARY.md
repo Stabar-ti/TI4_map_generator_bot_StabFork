@@ -220,6 +220,13 @@ The Thunder's Edge map event in which the galaxy is divided into separate region
 **Deck**:
 An ordered, shuffled collection of cards of one kind that a Game draws from and discards to.
 
+**Deck recipe**:
+A Game's changes to one of its decks, stored on top of the base deck id: decks and cards added, cards removed, and extra copies (`idextra1`, `idextra2`, at most 3 in total). The Game's deck is the base deck plus its recipe. Switching the base deck keeps the recipe and applies it to the new base. Only the action card deck has one so far. Any recipe makes the decks unofficial, so a TIGL game moves to the Fractured ladder; a recipe that only removes cards stays official when the admin setting `remove_only_deck_recipes_are_official` is on.
+_Avoid_: Custom deck, deck override
+
+**Deck preset**:
+A Player's saved deck config (base decks plus recipes) in one of their 10 personal slots, loaded into any Game where they may edit the decks. Saving from a game stores only its action card deck; saving from `import_deck_config` stores the decks that import set.
+
 **Action card**:
 A card played for a one-off effect at a specified timing window.
 _Avoid_: AC
