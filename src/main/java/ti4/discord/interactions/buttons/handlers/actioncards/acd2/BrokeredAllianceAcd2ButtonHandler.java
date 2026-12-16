@@ -110,15 +110,11 @@ class BrokeredAllianceAcd2ButtonHandler {
         String offer = FoWHelper.factionOrColorForButtonId(player) + OFFERED_COMMANDER_SEPARATOR + commander;
         MessageHelper.sendMessageToChannelWithButtons(
                 other.getCorrectChannel(),
-                Texts.getBean()
-                        .build(
-                                Msg.of("ac.effect.permissionFog")
-                                        .with("target", other.getRepresentationUnfogged())
-                                        .with("player", player.getRepresentationNoPing())
-                                        .with(
-                                                "leader",
-                                                Mapper.getLeader(commander).getName()),
-                                Lang.of(game)),
+                Msg.of("ac.effect.permissionFog")
+                        .with("target", other.getRepresentationUnfogged())
+                        .with("player", player.getRepresentationNoPing())
+                        .with("leader", Mapper.getLeader(commander).getName())
+                        .build(game),
                 permissionButtons(
                         game,
                         offer,
