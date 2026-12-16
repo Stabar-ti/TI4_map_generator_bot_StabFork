@@ -64,6 +64,7 @@ import ti4.model.MapPositionMapper;
 import ti4.model.Mapper;
 import ti4.model.TemporaryCombatModifierModel;
 import ti4.service.map.CustomHyperlaneService;
+import ti4.service.map.TokenPlanetService;
 import ti4.service.option.FOWOptionService.FOWOption;
 import ti4.service.tactical.TacticalActionDisplacementService;
 import tools.jackson.core.type.TypeReference;
@@ -233,6 +234,7 @@ class GameLoadService {
             }
         }
         Map<String, Tile> tileMap = getTileMap(gameFileLines, game);
+        TokenPlanetService.removePrintedPlanetsThatMovedAway(tileMap.values());
         game.setTileMap(tileMap);
         TransientGameInfoUpdater.update(game);
         return game;
