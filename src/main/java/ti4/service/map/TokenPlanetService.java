@@ -1,6 +1,8 @@
 package ti4.service.map;
 
 import java.awt.Point;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import ti4.game.Game;
 import ti4.game.Planet;
@@ -11,6 +13,7 @@ import ti4.helpers.Constants;
 import ti4.message.MessageHelper;
 import ti4.model.Mapper;
 import ti4.model.PlanetModel;
+import ti4.model.TileModel;
 import ti4.model.TokenModel;
 
 public final class TokenPlanetService {
@@ -111,6 +114,34 @@ public final class TokenPlanetService {
         }
         Planet planetObject = new Planet(planetName, planetCenter);
         unitHolders.put(planetName, planetObject);
+    }
+
+    public static void removePrintedPlanetsThatMovedAway(Collection<Tile> tiles) {
+        for (Tile tile : tiles) {
+            for (String planetName : printedTokenPlanets(tile)) {
+                if (isUnoccupied(tile, planetName) && isOnAnotherTile(tiles, tile, planetName)) {
+                    tile.getUnitHolders().remove(planetName);
+                }
+            }
+        }
+    }
+
+    private static List<String> printedTokenPlanets(Tile tile) {
+        TileModel model = tile.getTileModel();
+        if (model == null || model.getPlanets() == null) return List.of();
+        return model.getPlanets().stream()
+                .filter(Constants.TOKEN_PLANETS::contains)
+                .toList();
+    }
+
+    private static boolean isUnoccupied(Tile tile, String planetName) {
+        UnitHolder planet = tile.getUnitHolders().get(planetName);
+        return planet != null && planet.getUnitKeys().isEmpty();
+    }
+
+    private static boolean isOnAnotherTile(Collection<Tile> tiles, Tile tile, String planetName) {
+        return tiles.stream()
+                .anyMatch(other -> other != tile && other.getUnitHolders().containsKey(planetName));
     }
 
     public static void removeTokenPlanetFromTile(Game game, String planetName) {

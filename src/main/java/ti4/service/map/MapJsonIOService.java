@@ -324,6 +324,16 @@ public class MapJsonIOService {
             // NOTE: no fog-vision grant is imported (see export), so an imported fog-vision token reveals the
             // system to everyone. To re-restrict: /fow remove_vision_token, then /fow add_vision_token with targets.
             tile.getSpaceUnitHolder().addToken(tokenFileName);
+            addPlanetOfToken(game, tile, tokenFileName);
+        }
+    }
+
+    private static void addPlanetOfToken(Game game, Tile tile, String tokenFileName) {
+        for (String planet : Constants.TOKEN_PLANETS) {
+            if (tokenFileName.equals(Mapper.getTokenID(planet))) {
+                TokenPlanetService.addTokenPlanetToTile(game, tile, planet);
+                game.clearPlanetsCache();
+            }
         }
     }
 

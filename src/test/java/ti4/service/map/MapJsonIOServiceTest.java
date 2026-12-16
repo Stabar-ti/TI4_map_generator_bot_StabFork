@@ -460,4 +460,22 @@ class MapJsonIOServiceTest extends BaseTi4Test {
 
         assertEquals(stored, freshGame.getCustomHyperlaneData().get("101"));
     }
+
+    // A planet token is only a picture without its planet, so Charon and Avernus could be neither controlled nor moved.
+    @Test
+    void planetTokensBringTheirPlanetAlong() {
+        String json = """
+                {
+                  "mapInfo": [
+                    { "position": "101", "tileID": "39", "tokens": ["charontoken.png"] },
+                    { "position": "102", "tileID": "40", "tokens": ["token_avernus.png"] }
+                  ]
+                }
+                """;
+
+        MapJsonIOService.importMapFromJson(game, json, null);
+
+        assertEquals("101", game.getTileFromPlanet("charontoken").getPosition());
+        assertEquals("102", game.getTileFromPlanet("avernus").getPosition());
+    }
 }

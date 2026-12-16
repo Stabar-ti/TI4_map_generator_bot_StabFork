@@ -1,18 +1,22 @@
 package ti4.discord.interactions.buttons.handlers.actioncards.acd2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 
 import java.util.List;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -248,6 +252,97 @@ class Acd2CardUpdatesTest extends BaseTi4Test {
             assertThat(player.getLeader("jolnarcommander").orElseThrow().isLocked())
                     .isFalse();
             assertThat(opponent.hasLeader("jolnarcommander")).isFalse();
+        }
+    }
+
+    @Test
+    void brokeredAllianceAsksEachPlayerPrivatelyInFogWithoutNamingFactions() {
+        game.setFowMode(true);
+        Player opponent = spy(game.getPlayer("opponent"));
+        TextChannel opponentChannel = mock(TextChannel.class);
+        doReturn(opponentChannel).when(opponent).getCorrectChannel();
+        game.getPlayers().put("opponent", opponent);
+        try (var messages = mockStatic(MessageHelper.class);
+                var buttons = mockStatic(ButtonHelper.class);
+                var commanders = mockStatic(UnusedCommanderHelper.class)) {
+            commanders
+                    .when(() -> UnusedCommanderHelper.getUnusedCommander(eq(game), anySet()))
+                    .thenReturn("jolnarcommander");
+            BrokeredAllianceAcd2ButtonHandler.revealBrokeredAlliance(player, game, event);
+
+            ArgumentCaptor<List<Button>> offered = ArgumentCaptor.captor();
+            ArgumentCaptor<String> text = ArgumentCaptor.captor();
+            // The only permission buttons in the whole reveal go to the opponent's own channel.
+            messages.verify(
+                    () -> MessageHelper.sendMessageToChannelWithButtons(any(), text.capture(), offered.capture()));
+            messages.verify(
+                    () -> MessageHelper.sendMessageToChannelWithButtons(eq(opponentChannel), anyString(), anyList()));
+            assertThat(text.getValue()).doesNotContainIgnoringCase("sol");
+            assertThat(offered.getValue()).extracting(Button::getLabel).containsExactly("Allow", "Refuse");
+            // The acting player is named by color, since custom ids are readable by clients.
+            assertThat(offered.getValue())
+                    .extracting(Button::getCustomId)
+                    .containsExactly(
+                            "FFCC_hacan_brokeredAllianceAllow_blue|jolnarcommander",
+                            "FFCC_hacan_brokeredAllianceRefuse_blue|jolnarcommander");
+
+            BrokeredAllianceAcd2ButtonHandler.allowBrokeredAlliance(
+                    opponent, game, event, "brokeredAllianceAllow_blue|jolnarcommander");
+            assertThat(player.hasLeader("jolnarcommander")).isTrue();
+        }
+    }
+
+    @Test
+    void refusingInFogRemovesOnlyThatPlayersOwnOffer() {
+        game.setFowMode(true);
+        game.addPlayer("third", "Third");
+        game.getPlayer("third").setFaction("arborec");
+        game.getPlayer("third").setColor("green");
+        Player opponent = game.getPlayer("opponent");
+        game.setStoredValue("brokeredAllianceRevealed_sol", "jolnarcommander");
+        try (var messages = mockStatic(MessageHelper.class);
+                var buttons = mockStatic(ButtonHelper.class)) {
+            // A shared message posted before offers became private names the faction; others still need its buttons.
+            BrokeredAllianceAcd2ButtonHandler.refuseBrokeredAlliance(
+                    opponent, game, event, "brokeredAllianceRefuse_sol");
+            buttons.verify(() -> ButtonHelper.deleteMessage(event), never());
+
+            BrokeredAllianceAcd2ButtonHandler.refuseBrokeredAlliance(
+                    opponent, game, event, "brokeredAllianceRefuse_blue|jolnarcommander");
+            buttons.verify(() -> ButtonHelper.deleteMessage(event));
+            assertThat(BrokeredAllianceAcd2ButtonHandler.purgedAllies(game)).isEmpty();
+        }
+    }
+
+    @Test
+    void aLeftoverFogOfferCannotAnswerALaterBrokeredAlliance() {
+        game.setFowMode(true);
+        // The opponent still has the button for Jol-Nar, but the same player has since revealed Hacan.
+        game.setStoredValue("brokeredAllianceRevealed_sol", "hacancommander");
+        try (var messages = mockStatic(MessageHelper.class);
+                var buttons = mockStatic(ButtonHelper.class)) {
+            Player opponent = game.getPlayer("opponent");
+            BrokeredAllianceAcd2ButtonHandler.allowBrokeredAlliance(
+                    opponent, game, event, "brokeredAllianceAllow_blue|jolnarcommander");
+            BrokeredAllianceAcd2ButtonHandler.refuseBrokeredAlliance(
+                    opponent, game, event, "brokeredAllianceRefuse_blue|jolnarcommander");
+
+            assertThat(player.getLeaders()).isEmpty();
+            assertThat(game.getStoredValue("brokeredAllianceRevealed_sol")).isEqualTo("hacancommander");
+            assertThat(BrokeredAllianceAcd2ButtonHandler.purgedAllies(game)).isEmpty();
+            buttons.verify(() -> ButtonHelper.deleteMessage(event), times(2));
+        }
+    }
+
+    @Test
+    void brokeredAllianceClosesLeftoverFogOffersOnceResolved() {
+        game.setFowMode(true);
+        try (var messages = mockStatic(MessageHelper.class);
+                var buttons = mockStatic(ButtonHelper.class)) {
+            BrokeredAllianceAcd2ButtonHandler.allowBrokeredAlliance(
+                    game.getPlayer("opponent"), game, event, "brokeredAllianceAllow_blue|jolnarcommander");
+            assertThat(player.getLeaders()).isEmpty();
+            buttons.verify(() -> ButtonHelper.deleteMessage(event));
         }
     }
 
